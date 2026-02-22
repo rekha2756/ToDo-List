@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Todo App</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f6f9;
+      text-align: center;
+      margin-top: 50px;
+    }
+
+    h2 {
+      color: #333;
+    }
+
+    input {
+      padding: 8px;
+      width: 250px;
+    }
+
+    button {
+      padding: 8px 12px;
+      margin-left: 5px;
+      cursor: pointer;
+      border: none;
+      border-radius: 4px;
+    }
+
+    .add-btn {
+      background-color: #28a745;
+      color: white;
+    }
+
+    .delete-btn {
+      background-color: #dc3545;
+      color: white;
+      margin-left: 10px;
+    }
+
+    ul {
+      list-style-type: none;
+      padding: 0;
+      margin-top: 20px;
+    }
+
+    li {
+      background: white;
+      padding: 10px;
+      margin: 8px auto;
+      width: 350px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+  </style>
+</head>
+<body>
+
+<h2>Todo List</h2>
+
+<input id="todo-input" type="text" placeholder="Enter task">
+<button class="add-btn" onclick="addTodo()">Add</button>
+
+<ul id="todo-list"></ul>
+
+<script>
+  let todos = [];
+
+  async function loadTodos() {
+    try {
+      const response = await fetch('http://localhost:3000/get-items');
+      const data = await response.json();
+
+      todos = data;
+      renderTodos();
+    } catch (error) {
+      console.error("Error loading todos:", error);
+      alert("Cannot connect to server");
+    }
+  }
+
+  function renderTodos() {
+    const list = document.getElementById('todo-list');
+    list.innerHTML = '';
+
+    todos.forEach(todo => {
+      const li = document.createElement('li');
+      li.innerHTML = `
+        <span>${todo.item_description}</span>
+        <button class="delete-btn" onclick="deleteTodo(${todo.id})">
+          Delete
+        </button>
+      `;
+      list.appendChild(li);
+    });
+  }
+
+  async function addTodo() {
+    const input = document.getElementById('todo-input');
+    const text = input.value.trim();
+
+    if (!text) {
+      alert("Please enter a task");
+      return;
+    }
+
+    try {
+      await fetch('http://localhost:3000/add-item', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+
+      input.value = "";
+      loadTodos();
+    } catch (error) {
+      console.error("Error adding todo:", error);
+    }
+  }
+
+  async function deleteTodo(id) {
+    try {
+      await fetch('http://localhost:3000/delete-item', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id })
+      });
+
+      loadTodos();
+    } catch (error) {
+      console.error("Error deleting todo:", error);
+    }
+  }
+
+
+  loadTodos();
+</script>
+
+</body>
+</html>
